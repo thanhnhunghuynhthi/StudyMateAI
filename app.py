@@ -5,7 +5,7 @@ import streamlit as st
 from models import COUNTS, LETTERS, LEVELS, QuizSettings
 from services.crew_service import StudyError, gemini_settings, run_study
 from services.document_reader import DocumentError, read_document, validate_text
-from services.quiz import export_analysis, export_quiz_pdf, grade
+from services.quiz import export_analysis, export_quiz_pdf, format_explanation, grade
 
 st.set_page_config(page_title="StudyMate AI | Trợ lý học tập thông minh", page_icon="📘", layout="wide")
 
@@ -48,26 +48,19 @@ st.markdown(
 
 
 def start(label, get_text, settings, *, api_key):
-    status = st.status("Đang đọc tài liệu", expanded=True)
-    with status:
-        try:
-            document = get_text()
-            st.write(f"Đã trích xuất {len(document):,} ký tự.")
-
-            def report(message):
-                st.write(message)
-                status.update(label=message)
-
-            analysis, quiz = run_study(document, settings, report, api_key=api_key)
-        except (DocumentError, StudyError) as error:
-            st.error(str(error))
-            status.update(label="Chưa hoàn thành", state="error", expanded=True)
-            return
+    status = st.empty()
+    status.info("Đang đọc tài liệu…")
+    try:
+        document = get_text()
+        analysis, quiz = run_study(document, settings, status.info, api_key=api_key)
+    except (DocumentError, StudyError) as error:
+        status.error(str(error))
+        return
 
     st.session_state.result = (label, document, settings, analysis, quiz)
     st.session_state.attempt = st.session_state.get("attempt", 0) + 1
     st.session_state.responses = None
-    status.update(label="Hoàn thành xử lý", state="complete", expanded=True)
+    status.empty()
 
 
 def display_analysis(analysis):
@@ -139,6 +132,7 @@ def display_quiz(quiz):
             st.session_state.responses = None
             st.rerun()
 
+    download_area = st.empty() if answers is not None else None
     with st.container(key="practice-questions"):
         for index, question in enumerate(quiz.multiple_choice):
             prompt = f"Câu {index + 1}. {question.prompt}"
@@ -155,7 +149,7 @@ def display_quiz(quiz):
                     )
                 else:
                     display_review_options(question, answers.get(index))
-                    st.text(f"Giải thích: {question.explanation}")
+                    st.text(f"Giải thích: {format_explanation(question.explanation)}")
 
     if progress is not None:
         answered = sum(choice in LETTERS for choice in selections.values())
@@ -172,6 +166,16 @@ def display_quiz(quiz):
             st.session_state.responses = selections
             st.session_state.scroll_to_score = True
             st.rerun()
+
+    if download_area is None:
+        download_area = st.empty()
+    download_area.download_button(
+        "Tải câu hỏi và đáp án (PDF)",
+        lambda: export_quiz_pdf(quiz),
+        "cau-hoi-va-dap-an-studymate.pdf",
+        mime="application/pdf",
+        on_click="ignore",
+    )
 
 
 with st.container(border=True):
@@ -226,12 +230,5 @@ if "result" in st.session_state:
         display_analysis(analysis)
         st.download_button("Tải bản tóm tắt", export_analysis(analysis), "tom-tat-studymate.txt", mime="text/plain")
     with practice:
-        st.download_button(
-            "Tải câu hỏi và đáp án (PDF)",
-            lambda: export_quiz_pdf(quiz),
-            "cau-hoi-va-dap-an-studymate.pdf",
-            mime="application/pdf",
-            on_click="ignore",
-        )
         display_quiz(quiz)
 

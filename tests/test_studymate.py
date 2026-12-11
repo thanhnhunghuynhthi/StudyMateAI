@@ -6,7 +6,7 @@ from unittest.mock import patch
 from models import Analysis, ChoiceQuestion, Quiz, QuizSettings
 from services.crew_service import StudyError, build_crew, configure_crewai, friendly_error, run_study
 from services.document_reader import DocumentError, read_document, validate_text
-from services.quiz import export_analysis, export_quiz_pdf, grade, validate_quiz
+from services.quiz import export_analysis, export_quiz_pdf, format_explanation, grade, validate_quiz
 
 SAMPLES = Path(__file__).resolve().parents[1] / "sample_documents"
 SOURCE = "DNS phân giải tên miền thành địa chỉ IP."
@@ -102,10 +102,25 @@ class QuizTests(unittest.TestCase):
         analysis = Analysis(title="DNS", summary=SOURCE, key_points=[SOURCE], terms=[], topics=[])
         self.assertIn(SOURCE, export_analysis(analysis))
 
+    def test_explanation_removes_only_introductory_attribution(self):
+        for explanation, expected in (
+            ("Tài liệu nêu rõ media query đổi giao diện theo độ rộng màn hình.",
+             "Media query đổi giao diện theo độ rộng màn hình."),
+            ("Theo tài liệu, DNS phân giải tên miền.", "DNS phân giải tên miền."),
+            ("Dựa vào đoạn mô tả về HTML, phần tử h1 là tiêu đề chính.", "Phần tử h1 là tiêu đề chính."),
+            ("Tài liệu cho biết rằng: IP nhận diện thiết bị.", "IP nhận diện thiết bị."),
+            ("HTTP truyền tài liệu giữa trình duyệt và máy chủ.", "HTTP truyền tài liệu giữa trình duyệt và máy chủ."),
+        ):
+            with self.subTest(explanation=explanation):
+                self.assertEqual(format_explanation(explanation), expected)
+
     def test_quiz_pdf_preserves_vietnamese_and_allocates_multiple_pages(self):
         import pymupdf
 
         quiz = local_quiz()
+        quiz.multiple_choice[0] = quiz.multiple_choice[0].model_copy(
+            update={"explanation": "Tài liệu nêu rõ DNS phân giải tên miền."}
+        )
         quiz.multiple_choice *= 4
         quiz.multiple_choice[-1] = quiz.multiple_choice[-1].model_copy(update={"prompt": "Tên miền & thẻ <DNS>?"})
         with pymupdf.open(stream=export_quiz_pdf(quiz), filetype="pdf") as pdf:
@@ -115,6 +130,7 @@ class QuizTests(unittest.TestCase):
         self.assertIn("Câu 20. Tên miền & thẻ <DNS>?", text)
         self.assertEqual(text.count("Đáp án: A"), 20)
         self.assertEqual(text.count("Giải thích: DNS phân giải tên miền."), 20)
+        self.assertNotIn("Tài liệu nêu rõ", text)
         self.assertNotIn(SOURCE, text)
 
     def test_required_key(self):

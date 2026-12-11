@@ -35,7 +35,7 @@ class ChoiceQuestion(BaseModel):
     prompt: Text
     options: Annotated[list[Text], Field(min_length=4, max_length=4)]
     answer: Letter
-    explanation: Text
+    explanation: Text = Field(description="Hai câu ngắn. Nêu lý do đúng và thêm ví dụ hoặc điểm phân biệt.")
     evidence: Text
     difficulty: Difficulty
 

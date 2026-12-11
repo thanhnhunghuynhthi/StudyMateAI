@@ -5,6 +5,22 @@ from unicodedata import normalize
 
 from models import LETTERS
 
+EXPLANATION_PREFIX = re.compile(
+    r"^(?:(?:theo|trong|dựa vào|dựa trên)\s+"
+    r"(?:tài liệu(?: gốc)?|đoạn mô tả(?: về [^,:\n]+)?)\s*[:,]\s*"
+    r"|tài liệu(?: gốc)?\s+(?:nêu rõ|nêu|cho biết|chỉ rõ|ghi rõ|quy định|định nghĩa|giải thích rõ|giải thích)"
+    r"(?:\s+rằng)?(?:\s*[:,]\s*|\s+))",
+    re.IGNORECASE,
+)
+
+
+def format_explanation(text: str) -> str:
+    text = normalize("NFC", text).strip()
+    direct = EXPLANATION_PREFIX.sub("", text, count=1)
+    if direct and direct != text:
+        return direct[0].upper() + direct[1:]
+    return text
+
 
 def compact(text: str) -> str:
     return " ".join(normalize("NFC", text).split())
@@ -61,7 +77,7 @@ def export_quiz_pdf(quiz) -> bytes:
             f"<p class='note'>{escape(question.difficulty)}</p>"
             f"{options}"
             f"<p><strong>Đáp án: {escape(question.answer)}</strong></p>"
-            f"<p>Giải thích: {escape(question.explanation)}</p>"
+            f"<p>Giải thích: {escape(format_explanation(question.explanation))}</p>"
         )
 
     css = """
