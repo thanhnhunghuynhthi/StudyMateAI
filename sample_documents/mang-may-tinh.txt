@@ -1,0 +1,17 @@
+KIẾN THỨC ÔN TẬP MẠNG MÁY TÍNH
+
+1. Mạng nội bộ và mạng diện rộng
+Mạng LAN kết nối các thiết bị trong phạm vi nhỏ như phòng máy, văn phòng hoặc một tòa nhà. Mạng WAN kết nối các mạng ở những vị trí xa nhau. Một trường có hai cơ sở có thể dùng hai mạng LAN và nối chúng qua WAN.
+
+2. Thiết bị mạng
+Switch chuyển tiếp khung dữ liệu giữa các cổng trong mạng nội bộ dựa trên địa chỉ MAC đích. Router chuyển tiếp gói tin giữa các mạng dựa trên địa chỉ IP đích. Điểm truy cập không dây cung cấp kết nối Wi-Fi để thiết bị không dây tham gia mạng.
+
+3. Địa chỉ IP và dịch vụ
+Địa chỉ IPv4 dùng 32 bit và thường được ghi dưới dạng bốn số thập phân cách nhau bằng dấu chấm. Cổng mặc định là thiết bị nhận gói tin khi địa chỉ đích ở ngoài mạng cục bộ. DHCP cấp địa chỉ IP và có thể cung cấp cổng mặc định cùng địa chỉ máy chủ DNS. DNS phân giải tên miền thành địa chỉ IP.
+
+4. Vận chuyển dữ liệu và ứng dụng
+TCP cung cấp luồng dữ liệu có thứ tự, xác nhận đã nhận và truyền lại khi có mất gói. UDP gửi các gói độc lập và không tự bảo đảm việc nhận hay thứ tự. Cuộc gọi thời gian thực có thể ưu tiên độ trễ thấp và sử dụng UDP. HTTP trao đổi yêu cầu và phản hồi giữa trình duyệt và máy chủ web. HTTPS là HTTP chạy qua TLS để bảo vệ dữ liệu khi truyền.
+
+5. Chẩn đoán kết nối
+Nếu truy cập một máy chủ bằng địa chỉ IP được nhưng dùng tên miền thất bại, hãy kiểm tra DNS. Nếu hai máy trong cùng phòng trao đổi được dữ liệu nhưng không ra được mạng bên ngoài, hãy kiểm tra cấu hình cổng mặc định. Nếu máy không nhận được địa chỉ theo cấu hình mạng tự động, hãy kiểm tra kết nối đến dịch vụ DHCP.
+
