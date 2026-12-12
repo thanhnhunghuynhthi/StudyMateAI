@@ -5,7 +5,7 @@ import streamlit as st
 from models import COUNTS, LETTERS, LEVELS, QuizSettings
 from services.crew_service import StudyError, gemini_settings, run_study
 from services.document_reader import DocumentError, read_document, validate_text
-from services.quiz import export_analysis, export_quiz_pdf, format_explanation, grade
+from services.quiz import export_analysis_pdf, export_quiz_pdf, format_explanation, grade
 
 st.set_page_config(page_title="StudyMate AI | Trợ lý học tập thông minh", page_icon="📘", layout="wide")
 
@@ -228,7 +228,13 @@ if "result" in st.session_state:
     overview, practice = st.tabs(["Phân tích tài liệu", "Làm bài ôn tập"])
     with overview:
         display_analysis(analysis)
-        st.download_button("Tải bản tóm tắt", export_analysis(analysis), "tom-tat-studymate.txt", mime="text/plain")
+        st.download_button(
+            "Tải bản tóm tắt PDF",
+            export_analysis_pdf(analysis),
+            "tom-tat-studymate.pdf",
+            mime="application/pdf",
+            on_click="ignore",
+        )
     with practice:
         display_quiz(quiz)
 

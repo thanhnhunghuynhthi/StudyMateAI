@@ -66,9 +66,32 @@ def export_analysis(analysis):
     return "\n".join(blocks) + "\n"
 
 
-def export_quiz_pdf(quiz) -> bytes:
-    import pymupdf
+def export_analysis_pdf(analysis) -> bytes:
+    def plain(text):
+        return "<br>".join(escape(normalize("NFC", line)) for line in text.splitlines())
 
+    def bullet_list(items):
+        return "<ul>" + "".join(f"<li>{plain(item)}</li>" for item in items) + "</ul>"
+
+    blocks = [
+        f"<h1>{plain(analysis.title)}</h1>",
+        f"<h2>Tóm tắt</h2><p>{plain(analysis.summary)}</p>",
+    ]
+    if analysis.key_points:
+        blocks.append(f"<h2>Kiến thức trọng tâm</h2>{bullet_list(analysis.key_points)}")
+    if analysis.terms:
+        terms = (f"{term.name} — {term.meaning}" for term in analysis.terms)
+        blocks.append(f"<h2>Thuật ngữ và khái niệm</h2>{bullet_list(terms)}")
+    if analysis.topics:
+        topics = [
+            f"<h3>{plain(topic.name)}</h3>{bullet_list(topic.points) if topic.points else ''}"
+            for topic in analysis.topics
+        ]
+        blocks.append("<h2>Nội dung theo chủ đề</h2>" + "".join(topics))
+    return _export_pdf(["".join(blocks)])
+
+
+def export_quiz_pdf(quiz) -> bytes:
     blocks = ["<h1>Bộ câu hỏi ôn tập</h1>"]
     for index, question in enumerate(quiz.multiple_choice, 1):
         options = "".join(f"<p>{letter}. {escape(option)}</p>" for letter, option in zip(LETTERS, question.options))
@@ -79,6 +102,11 @@ def export_quiz_pdf(quiz) -> bytes:
             f"<p><strong>Đáp án: {escape(question.answer)}</strong></p>"
             f"<p>Giải thích: {escape(format_explanation(question.explanation))}</p>"
         )
+    return _export_pdf(blocks)
+
+
+def _export_pdf(blocks: list[str]) -> bytes:
+    import pymupdf
 
     css = """
         body { font-family: sans-serif; font-size: 11pt; color: #172e3a; line-height: 1.35; }
@@ -106,7 +134,7 @@ def export_quiz_pdf(quiz) -> bytes:
                 more, filled = story.place(content)
             story.draw(device)
 
-            # Allow a question longer than one page to continue on the next.
+            # Allow a block longer than one page to continue on the next.
             while more:
                 writer.end_page()
                 device = writer.begin_page(page)
