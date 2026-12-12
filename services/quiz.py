@@ -14,11 +14,19 @@ EXPLANATION_PREFIX = re.compile(
 )
 
 
-def format_explanation(text: str) -> str:
+def format_explanation(text: str, *, correct_option: str = "") -> str:
     text = normalize("NFC", text).strip()
     direct = EXPLANATION_PREFIX.sub("", text, count=1)
     if direct and direct != text:
-        return direct[0].upper() + direct[1:]
+        text = direct[0].upper() + direct[1:]
+    if correct_option:
+        text = re.sub(
+            r"^ngôn ngữ này(?=\s)",
+            lambda _: normalize("NFC", correct_option),
+            text,
+            count=1,
+            flags=re.IGNORECASE,
+        )
     return text
 
 
@@ -95,12 +103,15 @@ def export_quiz_pdf(quiz) -> bytes:
     blocks = ["<h1>Bộ câu hỏi ôn tập</h1>"]
     for index, question in enumerate(quiz.multiple_choice, 1):
         options = "".join(f"<p>{letter}. {escape(option)}</p>" for letter, option in zip(LETTERS, question.options))
+        explanation = format_explanation(
+            question.explanation, correct_option=question.options[LETTERS.index(question.answer)]
+        )
         blocks.append(
             f"<h2>Câu {index}. {escape(question.prompt)}</h2>"
             f"<p class='note'>{escape(question.difficulty)}</p>"
             f"{options}"
             f"<p><strong>Đáp án: {escape(question.answer)}</strong></p>"
-            f"<p>Giải thích: {escape(format_explanation(question.explanation))}</p>"
+            f"<p>Giải thích: {escape(explanation)}</p>"
         )
     return _export_pdf(blocks)
 

@@ -149,7 +149,10 @@ def display_quiz(quiz):
                     )
                 else:
                     display_review_options(question, answers.get(index))
-                    st.text(f"Giải thích: {format_explanation(question.explanation)}")
+                    explanation = format_explanation(
+                        question.explanation, correct_option=question.options[LETTERS.index(question.answer)]
+                    )
+                    st.text(f"Giải thích: {explanation}")
 
     if progress is not None:
         answered = sum(choice in LETTERS for choice in selections.values())

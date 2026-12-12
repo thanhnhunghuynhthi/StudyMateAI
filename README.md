@@ -18,7 +18,7 @@ Cài **Python 3.13 bản 64-bit**, sau đó mở CMD, PowerShell hoặc terminal
 2. Chạy ứng dụng.
 
    ```bat
-   
+   .\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
    ```
 
 3. Mở [StudyMate AI](http://127.0.0.1:8501) trên trình duyệt. Nếu ứng dụng hiện mục **Kết nối Gemini**, nhập khóa API ngay trên giao diện. [Lấy khóa Gemini](https://aistudio.google.com/apikey).
